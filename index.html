@@ -73,7 +73,6 @@
             const response = await fetch(WEB_APP_URL + "?action=getFaces");
             const data = await response.json();
             
-            // แก้ไขจุดนี้: ทำการดึงและแมปค่า u.imageLink มาร่วมจัดเก็บในออบเจกต์ด้วย
             knownFaces = data.map(u => ({ 
                 label: u.label, 
                 descriptor: new Float32Array(u.descriptor),
@@ -128,7 +127,6 @@
                 const color = isKnown ? '#00FF00' : '#FF0000';
                 const box = detection.detection.box;
 
-                // วางกรอบและชื่อบนจอผู้ใช้งานเหมือนเดิม
                 ctx.strokeStyle = color;
                 ctx.lineWidth = 5;
                 ctx.strokeRect(box.x, box.y, box.width, box.height);
@@ -151,22 +149,22 @@
                         showNameHeader(result.label, matchPercent); 
                     }
 
+                    // --- จุดที่แก้ไข: แคปภาพสดจากกล้องส่งคู่ไปกับลิงก์รูปในฐานข้อมูล ---
                     if (!lineCooldown.has(result.label)) {
                         lineCooldown.add(result.label);
 
-                        // ค้นหาลิงก์รูปภาพของคนที่สแกนเจอจากตัวแปรหน่วยความจำ knownFaces
                         const matchedUserData = knownFaces.find(f => f.label === result.label);
                         const userImage = matchedUserData ? matchedUserData.imageLink : "";
+                        const snapshotBase64 = captureSnapshot();
 
-                        // ปรับปรุงการส่งข้อมูล: พ่วงส่งค่า imageLink ไปใน JSON Object เพื่อให้สคริปต์ doPost รับช่วงต่อ
                         fetch(WEB_APP_URL, {
                             method: 'POST',
                             mode: 'no-cors',
                             cache: 'no-cache',
-                            headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ 
                                 name: result.label,
-                                imageLink: userImage
+                                imageLink: userImage,
+                                snapshotBase64: snapshotBase64
                             })
                         });
 
@@ -174,6 +172,7 @@
                             lineCooldown.delete(result.label);
                         }, 120000); 
                     }
+                    // --------------------------------------------------------
                 }
             });
         }, 250);
@@ -201,6 +200,19 @@
                 activeNames.delete(name);
             }, 500);
         }, 5000);
+    }
+
+    // --- ฟังก์ชันที่เพิ่มใหม่: แคปภาพจากกล้อง ณ วินาทีที่ตรวจพบ ---
+    function captureSnapshot() {
+        const snapCanvas = document.createElement('canvas');
+        const maxWidth = 480;
+        const scale = maxWidth / video.videoWidth;
+        snapCanvas.width = maxWidth;
+        snapCanvas.height = video.videoHeight * scale;
+        
+        const snapCtx = snapCanvas.getContext('2d');
+        snapCtx.drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
+        return snapCanvas.toDataURL('image/jpeg', 0.75);
     }
 </script>
 </body>
