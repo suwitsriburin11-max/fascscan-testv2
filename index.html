@@ -108,7 +108,7 @@
         
         const faceMatcher = new faceapi.FaceMatcher(knownFaces.map(f => 
             new faceapi.LabeledFaceDescriptors(f.label, [f.descriptor])
-        ), 0.35);
+        ), 0.30);
 
         setInterval(async () => {
             const detections = await faceapi.detectAllFaces(video, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.6 }))
@@ -143,7 +143,7 @@
                 ctx.fillText(label, 5, -10);
                 ctx.restore();
 
-                if (isKnown && result.distance <= 0.35) {
+                if (isKnown && result.distance <= 0.30) {
                     
                     if (!activeNames.has(result.label)) {
                         showNameHeader(result.label, matchPercent); 
